@@ -141,6 +141,34 @@ flush 'iot'
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Pourquoi l'architecture LSM-Tree (et pas un B-Tree comme les bases SQL) ?
+HBase utilise un **LSM-Tree** (*Log-Structured Merge-Tree*). L'idée : au lieu d'écrire directement sur disque à chaque insertion (lent, écritures aléatoires), HBase **accumule les écritures en mémoire** (MemStore) puis les **vide en bloc** (flush) sous forme de HFile trié.
+- **Avantage** : les écritures deviennent **séquentielles** (rapides), parfait pour de gros débits d'écriture (IoT, logs).
+- **Conséquence** : ça crée plein de petits HFiles → d'où la nécessité de la **compaction** pour les fusionner.
+- C'est l'inverse d'un B-Tree (utilisé par MySQL) optimisé pour les lectures ponctuelles mais plus lent en écriture massive.
+
+### ② Le problème du hotspot, expliqué en profondeur
+Un **hotspot**, c'est quand **un seul RegionServer reçoit toutes les écritures** pendant que les autres sont inactifs → le cluster ne scale plus.
+- **Cause** : des Row Keys **séquentielles** (ex : timestamp croissant, ID auto-incrémenté). Comme les régions sont des plages triées, les nouvelles clés tombent toujours dans la **même région**, donc le même serveur.
+- **Solutions** :
+  - **Reversed timestamp** : inverser le timestamp pour casser l'ordre.
+  - **Salting** : préfixer la clé par un petit hash → répartit sur plusieurs régions.
+  - **Hashing** de la clé.
+- C'est exactement ce qu'on a testé en **Partie 3 du TP** avec les capteurs IoT.
+
+### ③ Comment une suppression fonctionne (tombstones)
+Comme les HFiles sont **immuables**, on ne peut pas vraiment effacer une donnée. HBase écrit un **marqueur de suppression** (*tombstone*). La donnée est alors **masquée** aux lectures, et **physiquement supprimée** seulement lors de la **major compaction**. C'est ce qui crée « l'illusion de mutabilité » sur des fichiers immuables.
+
+### ④ Pourquoi HBase et pas une base SQL ? (CAP theorem)
+HBase privilégie la **Cohérence + Tolérance au partitionnement** (CP dans le théorème CAP) avec une **cohérence forte** : une donnée écrite est immédiatement lisible avec la bonne valeur (une seule région gère une plage de clés, pas de conflit). On choisit HBase quand on a : **énorme volume + accès aléatoire temps réel + écritures massives**, là où une base SQL ne scalerait pas.
+
+### ⑤ HBase vs HDFS : la complémentarité
+HDFS = write-once, batch, pas de modification. HBase tourne **au-dessus de HDFS** et lui ajoute justement ce qui lui manque : **lecture/écriture aléatoire, mises à jour, accès temps réel**. Les HFiles de HBase sont stockés *dans* HDFS (`/hbase/data/...` — ce qu'on a exploré au TP).
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce que HBase ?**

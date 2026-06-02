@@ -112,6 +112,26 @@ hdfs fsck /tp/hdfs/input/ratings.csv -files -blocks -locations
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Hadoop 1 vs Hadoop 2 : l'arrivée de YARN
+- **Hadoop 1** : MapReduce gérait **à la fois** le calcul ET les ressources (via JobTracker/TaskTracker) → rigide, un seul moteur possible.
+- **Hadoop 2** : introduction de **YARN** qui **sépare** la gestion des ressources du calcul → plusieurs moteurs (MapReduce, **Spark**, Tez) cohabitent sur le même cluster. C'est ce qui a permis l'essor de Spark.
+
+### ② Le principe de Data Locality, en détail
+Déplacer le **calcul vers les données** plutôt que l'inverse. Pourquoi ? Sur un cluster, le **réseau est le goulot d'étranglement**. Déplacer un téraoctet sur le réseau est très lent ; envoyer un petit programme là où sont les données est quasi instantané. YARN essaie donc de lancer les tâches **sur les nœuds qui hébergent déjà les blocs** à traiter.
+
+### ③ Pourquoi des machines « standard » (commodity hardware) ?
+Hadoop est pensé pour tourner sur du **matériel bon marché** plutôt que des serveurs haut de gamme. La logique : au lieu de payer très cher pour qu'une machine ne tombe **jamais** en panne, on **assume que les pannes sont normales** et on les gère par **logiciel** (réplication + recalcul). 100 machines à 1000€ > 1 machine à 100 000€, et c'est plus tolérant aux pannes.
+
+### ④ Batch vs temps réel : ce que Hadoop ne fait PAS bien
+Hadoop (HDFS + MapReduce) est conçu pour le **batch** (gros volumes, traitement différé, fort débit). Il est **mauvais pour** : le temps réel/faible latence, les petits fichiers, les modifications en place. Pour ces besoins → HBase (NoSQL temps réel), Kafka/Storm (streaming), Spark (rapide).
+
+### ⑤ Hadoop est-il « mort » avec le cloud ?
+Question piège possible. Réponse nuancée : l'**écosystème** Hadoop reste très présent (Spark, Hive…), mais le **stockage HDFS** est de plus en plus remplacé par du **stockage objet cloud** (S3, GCS) — moins cher, scalabilité illimitée, séparation stockage/calcul. On parle de migration vers le cloud, pas de disparition.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce que Hadoop ?**

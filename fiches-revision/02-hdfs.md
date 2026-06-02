@@ -123,6 +123,41 @@ hdfs dfs -setrep -w 2 /tp/hdfs/input/ratings.csv
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+> Cette section creuse les « pourquoi » que le jury aime poser quand tu maîtrises les bases.
+
+### ① Pourquoi le modèle « Write Once, Read Many » ?
+Un fichier, une fois écrit, n'est plus modifié (on peut seulement **ajouter à la fin** ou **relire**). Ce n'est pas une limite arbitraire, c'est un choix de conception pour **4 raisons** :
+1. **Ça correspond à l'usage réel** (analytique) : logs, clics, capteurs, MovieLens → on écrit une fois, on relit des milliers de fois. On ne modifie jamais une ligne au milieu d'un fichier de 25M de lignes.
+2. **Ça simplifie énormément la cohérence des 3 répliques** ⭐ (la vraie raison) : si on autorisait la modification en place, il faudrait re-synchroniser les 3 copies à chaque changement sur des centaines de machines → cauchemar de cohérence. Avec write-once, le bloc est **immuable**, donc ses 3 copies sont **garanties identiques pour toujours**.
+3. **Performance** : blocs écrits de façon contiguë → **lecture séquentielle à haut débit** (HDFS privilégie le *throughput*, pas la latence).
+4. **NameNode simplifié** : le mapping fichier→blocs reste stable.
+- **Contrepartie** : HDFS n'est PAS une base de données (pas d'`UPDATE`). Pour modifier en temps réel → **HBase** (qui simule la mutabilité par-dessus HDFS).
+
+### ② Comment les métadonnées du NameNode sont stockées : FsImage + EditLog
+Le NameNode garde les métadonnées **en RAM** (rapidité) mais les **persiste sur disque** dans 2 fichiers :
+- **FsImage** : un **snapshot complet** du namespace (arborescence + blocs) à un instant T.
+- **EditLog** (*edits*) : un **journal** de toutes les modifications depuis le dernier snapshot.
+- Au démarrage : le NameNode charge le FsImage puis « rejoue » l'EditLog par-dessus.
+- Le **Secondary NameNode** sert justement à **fusionner périodiquement** FsImage + EditLog (= *checkpoint*), pour que le journal ne grossisse pas à l'infini.
+
+### ③ La localisation des blocs n'est PAS sauvegardée sur disque
+Subtil et souvent demandé : la **block map** (quel bloc est sur quel DataNode) est **reconstruite à chaque démarrage**. Comment ? Chaque DataNode envoie un **block report** au NameNode (« voici les blocs que je possède »). Le NameNode reconstruit la carte **en mémoire**.
+→ Sur disque : namespace (FsImage + EditLog). En mémoire seulement : localisation des blocs.
+
+### ④ Rack awareness : pourquoi « 3 machines différentes » et où exactement
+La réplication ×3 n'a de valeur que si les copies sont sur des **machines indépendantes** (sinon une panne unique perd tout). HDFS va plus loin avec le **rack awareness** (un *rack* = armoire partageant alim + switch réseau) :
+- **Copie 1** : nœud local (ou même rack que le client).
+- **Copie 2** : un nœud d'un **rack différent**.
+- **Copie 3** : un autre nœud du **même rack que la copie 2**.
+→ Objectif : survivre à la panne d'une **machine** ET d'un **rack entier**, tout en limitant le trafic réseau inter-rack.
+
+### ⑤ Pourquoi un bloc de 128 Mo (si gros) ?
+Pour **minimiser le coût des "seek" disque** et réduire le nombre de métadonnées dans le NameNode. Un gros bloc = lecture surtout séquentielle (rapide) + moins d'entrées à gérer. Des blocs trop petits = trop de métadonnées + trop de seeks.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce qu'un bloc HDFS et sa taille par défaut ?**

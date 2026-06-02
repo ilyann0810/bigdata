@@ -137,6 +137,43 @@ df.groupBy(weekofyear("date")).agg(format_number(avg("volume"), 2)).show()
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Comment Catalyst optimise réellement une requête (les 4 étapes)
+Quand tu écris une requête DataFrame/SQL, Catalyst passe par :
+1. **Plan logique non résolu** → il vérifie les noms de colonnes, types (analyse).
+2. **Optimisation logique** : ex. **predicate pushdown** (pousser les filtres au plus tôt pour lire moins de données), élimination de colonnes inutiles.
+3. **Plans physiques** : il génère plusieurs façons d'exécuter et choisit la moins coûteuse (cost-based).
+4. **Génération de code** (via Tungsten) : du bytecode Java optimisé.
+→ Résultat : même un code « naïf » devient efficace. C'est pourquoi DataFrame > RDD en perf.
+
+### ② Pourquoi Parquet plutôt que CSV ?
+Parquet est un format **colonnaire** (les valeurs d'une colonne sont stockées ensemble). Avantages :
+- **Lecture sélective** : si tu ne lis que 2 colonnes sur 50, Parquet ne lit que ces 2 colonnes → énorme gain.
+- **Compression** bien meilleure (valeurs similaires regroupées).
+- **Schéma intégré** dans le fichier.
+→ CSV = lisible mais lent et volumineux ; Parquet = standard pour le Big Data. Bon réflexe à citer.
+
+### ③ DataFrame vs Dataset vs RDD (les 3 API)
+- **RDD** : objets bruts, pas de schéma, pas d'optimisation Catalyst.
+- **DataFrame** : table avec schéma, optimisée, mais pas de vérification de type à la compilation (Python).
+- **Dataset** (Scala/Java) : DataFrame **typé** → erreurs détectées à la compilation. En PySpark, on utilise surtout les **DataFrames**.
+
+### ④ Le piège des UDF (à savoir nuancer)
+Une **UDF** (qu'on a écrite au Lab 2) est puissante MAIS **Catalyst ne peut pas l'optimiser** (c'est une boîte noire pour lui), et en Python elle ajoute un coût de sérialisation. **Bonne pratique** : préférer les **fonctions intégrées** (`year()`, `when()`, etc.) quand elles existent, et ne recourir aux UDF que si nécessaire.
+
+### ⑤ Lazy evaluation aussi sur les DataFrames
+Comme les RDD, les opérations DataFrame sont **lazy** : `select`, `filter`, `groupBy` ne s'exécutent qu'au moment d'une **action** (`show()`, `collect()`, `count()`, écriture). C'est ce qui laisse Catalyst optimiser tout le plan d'un coup.
+
+### ⑥ Lien avec le projet Shop Revenue
+Les 5 statistiques du projet sont des cas d'école de DataFrames :
+- moyennes par ville/magasin → `groupBy().avg()`
+- totaux annuels → `groupBy().sum()`
+- meilleur magasin par mois → `groupBy(mois)` + **window function** (`row_number().over(Window.partitionBy("mois").orderBy(desc("revenu")))`) ou jointure sur le max.
+→ Savoir dire « window function » impressionne le jury.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce que Spark SQL ?**

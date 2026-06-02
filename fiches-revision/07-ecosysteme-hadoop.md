@@ -104,6 +104,33 @@ Distinction clé : **Flume** est spécialisé pour les logs vers Hadoop, tandis 
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① La grande logique : à quoi sert chaque couche
+Si le jury demande « comment ces outils s'articulent », réponds par le **cycle de vie d'une donnée** :
+1. **Ingestion** : les données entrent → Kafka/Flume (flux, logs), Sqoop (bases SQL).
+2. **Stockage** : HDFS (fichiers), HBase (NoSQL temps réel).
+3. **Traitement** : MapReduce/Spark/Tez (calcul), Hive/Pig (requêtes).
+4. **Coordination/Orchestration** : ZooKeeper (coordination), Oozie (workflows), Ambari (admin).
+5. **Restitution** : Zeppelin (notebooks/visu).
+→ Montrer ce **pipeline** prouve une vision d'ensemble.
+
+### ② Hive : comment une requête SQL devient un job distribué
+HiveQL n'exécute pas du SQL « directement » : Hive **traduit** la requête en jobs MapReduce, Tez ou Spark. Hive maintient aussi un **metastore** (catalogue des tables, schémas, emplacements HDFS). Point clé : Hive = **schema-on-read** → on pose un schéma sur des fichiers déjà dans HDFS.
+
+### ③ Kafka : pourquoi c'est devenu incontournable
+Kafka n'est pas qu'un « transporteur de logs ». C'est un **journal distribué durable** : les messages sont **persistés** et **rejouables**, organisés en **topics** partitionnés. Plusieurs consommateurs peuvent lire le même flux indépendamment. C'est la colonne vertébrale des architectures temps réel (souvent couplé à Spark Streaming).
+
+### ④ ZooKeeper : le « système nerveux » du cluster
+Beaucoup d'outils en dépendent (HBase, Kafka, HA du NameNode et du ResourceManager). Il résout des problèmes durs des systèmes distribués : **élection de leader**, **détection de panne**, **configuration partagée cohérente**. Sans lui, chaque outil devrait réinventer ça.
+
+### ⑤ Batch vs Stream vs Micro-batch (nuance qui fait la différence)
+- **Batch** (MapReduce, Spark batch) : gros volumes, différé, fort débit.
+- **Stream pur** (Storm, Flink) : événement par événement, latence très faible.
+- **Micro-batch** (Spark Streaming) : traite par mini-lots de quelques secondes → compromis entre les deux.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce que Hive et HiveQL ?**

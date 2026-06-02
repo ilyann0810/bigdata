@@ -140,6 +140,33 @@ rdd.aggregate((0, 0, 0),
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Le Lineage (lignage) : comment Spark recalcule après une panne
+Chaque RDD **mémorise comment il a été construit** à partir du RDD précédent (la suite des transformations) = le **lineage**, représenté par un **DAG** (graphe acyclique dirigé). Si une partition est perdue (machine en panne), Spark **rejoue uniquement les transformations** nécessaires pour la reconstruire, **sans tout recalculer**. C'est ça le « **Resilient** » de RDD — pas de réplication des données comme HDFS, mais une **recette de reconstruction**.
+
+### ② Transformations Narrow vs Wide (LE concept clé)
+- **Narrow** (étroite) : chaque partition d'entrée alimente **une seule** partition de sortie (`map`, `filter`). Pas de déplacement de données entre machines → **rapide**.
+- **Wide** (large) : une partition de sortie dépend de **plusieurs** partitions d'entrée (`groupByKey`, `reduceByKey`, `join`). Ça déclenche un **shuffle** : redistribution des données sur le réseau → **coûteux**.
+- Spark découpe le DAG en **stages** aux frontières des shuffles. Savoir ça = comprendre pourquoi certains jobs sont lents.
+
+### ③ Pourquoi la lazy evaluation est-elle utile concrètement ?
+Comme rien ne s'exécute avant une **action**, Spark voit **tout l'enchaînement** d'un coup et peut l'**optimiser** : fusionner des opérations, éliminer des calculs inutiles, regrouper les narrow transformations dans un même stage. Sans lazy eval, il exécuterait chaque étape bêtement l'une après l'autre.
+
+### ④ reduceByKey vs groupByKey (question piège classique)
+Les deux regroupent par clé, mais :
+- **`reduceByKey`** agrège **localement sur chaque nœud avant** le shuffle → moins de données transférées → **efficace**.
+- **`groupByKey`** envoie **tout** sur le réseau puis agrège → **gaspilleur**.
+→ Toujours préférer `reduceByKey` quand c'est possible. Excellent à placer à l'oral.
+
+### ⑤ persist() / cache() : pourquoi et quand
+Par défaut, un RDD est **recalculé à chaque action** (à cause de la lazy eval). Si on réutilise le même RDD plusieurs fois (ex : algo itératif, ML), on le **met en cache en mémoire** avec `.cache()` ou `.persist()` → on évite de tout recalculer. C'est un des grands intérêts du *in-memory* de Spark.
+
+### ⑥ RDD vs DataFrame : quand utiliser quoi
+RDD = bas niveau, contrôle fin, données **non structurées**. DataFrame = haut niveau, **optimisé par Catalyst**, données structurées. En pratique on privilégie les DataFrames (voir [fiche 6](06-spark-sql-dataframes.md)) sauf besoin spécifique bas niveau.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce qu'Apache Spark ?**

@@ -116,6 +116,31 @@ Côté AWS par exemple : **S3** (stockage objet), **EMR** (clusters Hadoop/Spark
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Schema-on-write vs Schema-on-read (le cœur Warehouse vs Lake)
+- **Schema-on-write** (Data Warehouse) : on **définit le schéma AVANT** d'écrire. Données propres et structurées, mais **rigide** — il faut transformer en amont (ETL).
+- **Schema-on-read** (Data Lake) : on **stocke brut** et on applique le schéma **au moment de lire**. Très **flexible** (on garde tout, on décide après), idéal pour l'exploration et le ML, mais risque de « data swamp » si mal gouverné.
+- HDFS et le stockage objet fonctionnent en schema-on-read ; Hive pose un schéma à la lecture.
+
+### ② ETL vs ELT (la bascule moderne)
+- **ETL** (Extract-Transform-Load) : on transforme **avant** de charger → modèle Data Warehouse classique.
+- **ELT** (Extract-Load-Transform) : on charge brut **puis** on transforme dans le système → modèle Data Lake / cloud, rendu possible par la puissance de calcul distribuée (Spark, Athena).
+
+### ③ Théorème CAP (souvent demandé sur le NoSQL)
+Sur un système distribué, on ne peut garantir que **2 propriétés sur 3** simultanément :
+- **C**onsistency (cohérence), **A**vailability (disponibilité), **P**artition tolerance (tolérance au partitionnement réseau).
+- Comme le réseau peut toujours tomber, **P est obligatoire** → on choisit entre **CP** et **AP**.
+- **HBase = CP** (cohérence forte). **Cassandra = AP** (haute disponibilité). C'est pour ça qu'ils ne servent pas aux mêmes usages.
+
+### ④ Les 5V… et au-delà
+Parfois on ajoute la **Variabilité** (le sens des données change dans le temps) et la **Visualisation**. Mais l'essentiel reste les **5V**, avec la **Valeur** comme finalité : accumuler des données ne sert à rien si on n'en tire pas de décision.
+
+### ⑤ Pourquoi « séparer stockage et calcul » dans le cloud ?
+Avec Hadoop classique, stockage (HDFS) et calcul (YARN) sont **couplés** sur les mêmes machines (data locality). Dans le cloud (S3 + EMR/Databricks), on **sépare** les deux : le stockage S3 est permanent et bon marché, et on **allume/éteint** des clusters de calcul à la demande. → on ne paie le calcul que quand on l'utilise, et chacun scale indépendamment. C'est le grand changement de paradigme actuel.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Qu'est-ce que le Big Data ?**

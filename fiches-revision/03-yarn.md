@@ -97,6 +97,31 @@ YARN n'a pas de TP isolé, mais à citer concrètement :
 
 ---
 
+## 🔍 Pour aller plus loin (anticiper le jury)
+
+### ① Les Schedulers : comment YARN décide de l'ordre
+YARN propose plusieurs **politiques d'ordonnancement** :
+- **FIFO** : premier arrivé, premier servi. Simple, mais un gros job bloque les petits.
+- **Capacity Scheduler** (par défaut) : le cluster est divisé en **files (queues)** avec des capacités garanties → plusieurs équipes/projets partagent le cluster sans se bloquer.
+- **Fair Scheduler** : répartit les ressources **équitablement** entre tous les jobs actifs.
+
+### ② ApplicationMaster : pourquoi un par application ?
+Avant YARN (Hadoop 1), un **JobTracker unique** gérait tous les jobs → goulot d'étranglement et point unique de défaillance. YARN distribue cette responsabilité : **chaque application a son propre ApplicationMaster**, donc la coordination est décentralisée → bien plus **scalable** et résilient.
+
+### ③ YARN et Spark : les modes de déploiement
+Quand on lance Spark sur YARN (`--master yarn`), 2 modes :
+- **client mode** : le *driver* Spark tourne sur la machine qui a soumis le job (pratique pour le debug/notebook).
+- **cluster mode** : le *driver* tourne **dans un container YARN** sur le cluster (pour la production).
+Dans les deux cas, **YARN alloue les containers** pour les exécuteurs Spark. C'est concret à citer : « Mes exécuteurs Spark tournaient dans des containers gérés par YARN. »
+
+### ④ Le ResourceManager est-il un point unique de défaillance ?
+Oui par défaut → mais YARN propose une **HA du ResourceManager** (un actif + un standby, coordonnés par **ZooKeeper**), exactement comme la HA du NameNode pour HDFS. Bon réflexe à mentionner : « ZooKeeper sert aussi à la HA du ResourceManager. »
+
+### ⑤ Container = isolation des ressources
+Un container n'est pas qu'une « part » abstraite : c'est une **enveloppe isolée** (mémoire + CPU plafonnés) sur un nœud. Si une tâche dépasse sa mémoire allouée, le **NodeManager la tue** (`OutOfMemory`/container killed) → ça protège les autres applications du cluster.
+
+---
+
 ## ❓ Questions probables du jury + réponses
 
 **Q : Que signifie YARN et à quoi sert-il ?**
