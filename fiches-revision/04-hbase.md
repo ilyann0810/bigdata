@@ -50,11 +50,20 @@ Je vais présenter son architecture, son modèle de données, le chemin d'écrit
 
 ### ▶️ Write/Read Path (4-5 min)
 
-« **Chemin d'écriture (Write Path)** : quand on écrit, la donnée va d'abord dans le **WAL** (Write-Ahead Log, un journal sur disque pour la sécurité en cas de crash), puis dans le **MemStore** (un buffer en mémoire). Quand le MemStore est plein, il est **flushé** sur disque sous forme de **HFile**.
+« Maintenant, voyons ce qui se passe **concrètement quand on écrit puis quand on lit** une donnée. C'est ce qu'on appelle le *write path* et le *read path*.
 
-**Chemin de lecture (Read Path)** : HBase cherche dans cet ordre → le **BlockCache** (cache de lecture en mémoire), puis le **MemStore**, puis enfin les **HFiles** sur disque.
+**Quand j'écris une donnée**, elle suit deux étapes en parallèle :
+- D'abord, HBase l'inscrit dans le **WAL**, le *Write-Ahead Log*. C'est un **journal sur disque** : on note l'opération avant de la faire, comme une sécurité. Si le serveur **crashe**, on pourra **rejouer ce journal** et ne rien perdre.
+- Ensuite, la donnée est gardée dans le **MemStore**, qui est une **mémoire tampon en RAM**. C'est rapide, mais c'est volatil — d'où le WAL juste avant, pour la sécurité.
 
-Les **HFiles sont immuables** : une fois écrits, on ne les modifie jamais. »
+Et quand le MemStore est **plein**, HBase le **vide sur le disque** : c'est l'opération de **flush**, qui crée un fichier appelé **HFile**. Donc, pour résumer l'écriture : *WAL pour la sécurité, MemStore en mémoire, puis flush vers un HFile sur disque*.
+
+**Quand je lis une donnée**, HBase la cherche du plus rapide au plus lent, et s'arrête dès qu'il l'a trouvée :
+- 1. d'abord dans le **BlockCache**, un **cache de lecture en mémoire** — le plus rapide ;
+- 2. sinon dans le **MemStore**, là où sont les écritures récentes pas encore flushées ;
+- 3. et en dernier recours dans les **HFiles**, sur le disque.
+
+Un point important à retenir : les **HFiles sont immuables**. Une fois écrits, on ne les modifie jamais. C'est pour ça que les données récentes vivent d'abord en mémoire dans le MemStore, et qu'on les écrit sur disque seulement par blocs entiers lors du flush. »
 
 ### ▶️ TP2 HBase (5-8 min)
 
